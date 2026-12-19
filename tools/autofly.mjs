@@ -5,9 +5,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { renderFlags, RENDER_MODE, RENDERER_PROBE } from './edge-render.mjs';
 const sortie = Number(process.argv[2] ?? 4) - 1;
 const port = 9300 + Math.floor(Math.random() * 200);
-const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'fly-'))}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=640,400', 'about:blank'], { stdio: 'ignore' });
+const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'fly-'))}`, ...renderFlags(), '--window-size=640,400', 'about:blank'], { stdio: 'ignore' });
 process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,6 +23,7 @@ const ev = async (expression) => { const r = await send('Runtime.evaluate', { ex
 await send('Runtime.enable');
 await send('Page.navigate', { url: 'http://localhost:8080/' });
 for (let i = 0; i < 120; i++) { await sleep(250); if (await ev('!!window.__ash')) break; }
+console.log(`render ${RENDER_MODE}: ${await ev(RENDERER_PROBE)}`);
 
 await ev(`(() => {
   const g = window.__ash, fm = g.fm;

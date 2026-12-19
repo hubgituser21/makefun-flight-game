@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { renderFlags, RENDER_MODE, RENDERER_PROBE } from './edge-render.mjs';
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const arg = (name, fallback) => {
@@ -26,7 +27,7 @@ const debugPort = 9300 + Math.floor(Math.random() * 400);
 const profile = mkdtempSync(join(tmpdir(), 'ash-runners-edge-'));
 const edge = spawn(EDGE, [
   '--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  ...renderFlags(),
   '--window-size=1280,800', '--force-device-scale-factor=1', '--hide-scrollbars', '--no-first-run', 'about:blank',
 ], { stdio: 'ignore' });
 process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
@@ -88,6 +89,10 @@ for (const [file, query] of SHOTS) {
   if (!ready) {
     console.log(`${file}: NOT READY`, logs.join('\n'));
     continue;
+  }
+  if (file === SHOTS[0][0]) {
+    const r = await send('Runtime.evaluate', { expression: RENDERER_PROBE, returnByValue: true });
+    console.log(`render ${RENDER_MODE}: ${r.result?.result?.value}`);
   }
   await sleep(400);
   let quality = 88;
