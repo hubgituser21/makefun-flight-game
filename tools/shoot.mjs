@@ -19,7 +19,7 @@ const SHOTS = [
   ['01-cover.jpg', 'cover'],
   ['02-ash-cloud.jpg', 'ash'],
   ['03-evacuation.jpg', 'evacuation'],
-  ['04-campaign.jpg', 'campaign'],
+  ['04-ember-run.jpg', 'ember'],
 ].filter(([, q]) => !only || only.split(',').includes(q));
 
 const debugPort = 9300 + Math.floor(Math.random() * 400);
@@ -30,6 +30,7 @@ const edge = spawn(EDGE, [
   '--window-size=1280,800', '--force-device-scale-factor=1', '--hide-scrollbars', '--no-first-run', 'about:blank',
 ], { stdio: 'ignore' });
 process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pageSocketUrl() {

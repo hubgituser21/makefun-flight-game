@@ -168,8 +168,17 @@ export class HudPanels {
     }
     // ASH CLOUD banner.
     const inAsh = systems.inAsh > 0.12 && !runner.result;
-    toggle(this.ash, inAsh);
-    this.decision.classList.toggle('below-ash', inAsh);
+    const ahead = !inAsh && systems.ashAheadM > 0 && !runner.result;
+    toggle(this.ash, inAsh || ahead);
+    this.ash.classList.toggle('ahead', ahead);
+    this.decision.classList.toggle('below-ash', inAsh || ahead);
+    if (ahead) {
+      const pct = Math.round(Math.max(0, Math.min(1, (systems.egt - 300) / (EGT.seize - 300))) * 100);
+      setHtml(
+        this.ash,
+        `<div class="big">ASH CLOUD AHEAD</div><div class="sub">${systems.ashAheadM} M · ENGINE ${Math.round(systems.egt)}°C · CLIMB OR TURN NOW</div><div class="bar egt"><i style="width:${pct}%;background:rgba(255,255,255,0.35)"></i></div>`,
+      );
+    }
     if (inAsh) {
       const pct = Math.round(Math.max(0, Math.min(1, (systems.egt - 300) / (EGT.seize - 300))) * 100);
       setHtml(

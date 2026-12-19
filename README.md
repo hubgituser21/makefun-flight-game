@@ -15,7 +15,7 @@ Volcanic ash cooks your engine. Inside the plume the exhaust temperature climbs:
 - Power fades above 840 °C.
 - At 950 °C the engine seizes and you are gliding.
 
-A big ASH CLOUD warning and the EGT gauge tell you how long you have left. Every sortie asks the same question: thread the gates through the veil, or climb and turn out and lose them?
+An ash radar flashes ASH CLOUD AHEAD up to 900 m before you enter a cloud. Inside it, a big ASH CLOUD warning and the EGT gauge tell you how long you have left. Every sortie asks the same question: thread the gates through the veil, or climb and turn out and lose them?
 
 ### What's in it
 
@@ -44,7 +44,7 @@ A big ASH CLOUD warning and the EGT gauge tell you how long you have left. Every
 | | |
 |---|---|
 | ![Ash cloud](screenshots/02-ash-cloud.jpg) | ![Evacuation at the Seruni jetty](screenshots/03-evacuation.jpg) |
-| ![Campaign board](screenshots/04-campaign.jpg) | |
+| ![Ember Run at dusk: lava down the north-east flank](screenshots/04-ember-run.jpg) | |
 
 ### Controls
 
@@ -83,6 +83,8 @@ Needs Node.js 22.18 or newer (it runs the TypeScript directly) and a WebGL brows
   - `shoot.mjs` takes the screenshots with headless Edge.
   - `playtest.mjs` runs an automated play-test of every sortie.
   - `sim-landing.mjs` is a headless flight-model check.
+  - `autofly.mjs` flies a whole sortie with a simple autopilot.
+  - `contact-sheet.mjs` lays the screenshots out the way the judge sees them.
 
 ---
 

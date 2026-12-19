@@ -86,6 +86,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1218; col
 /* Ash cloud warning, the signature mechanic. */
 #ash-banner { position: absolute; left: 50%; top: 96px; width: 600px; margin-left: -300px; text-align: center; display: none; padding: 5px 10px 6px; background: rgba(60, 30, 14, 0.82); border: 2.5px solid var(--red); border-radius: 6px; }
 #ash-banner.show { display: block; }
+#ash-banner.ahead { border-color: var(--amber); background: rgba(72, 46, 10, 0.86); }
+#ash-banner.ahead .big { color: #ffe2a0; text-shadow: 0 0 12px rgba(255, 170, 40, 0.8); }
 #ash-banner .big { font-size: 30px; line-height: 1; font-weight: 900; letter-spacing: 6px; color: #ffd0b0; text-shadow: 0 0 12px rgba(255, 80, 40, 0.8); }
 #ash-banner .sub { font-size: 14px; font-weight: 800; letter-spacing: 1px; }
 #ash-banner .bar { height: 10px; margin-top: 4px; }

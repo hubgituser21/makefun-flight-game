@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fbm, ridged, smoothstep, clamp, lerp } from './rng.js';
 import { ISLANDS, RUNWAYS, BAYS, headingVector } from './world-map.js';
+import { softDiscTexture } from './mesh-kit.js';
 
 const SEABED = -42;
 
@@ -133,7 +134,7 @@ function colourFor(isl, x, h, slope, z, out) {
     if (dist < 330 && h > 900) return out.copy(PALETTE.scorched).lerp(PALETTE.lava, smoothstep(250, 80, dist) * 0.9);
     // A lava channel running down the north-east flank.
     const ang = Math.atan2(x, -z);
-    const channel = Math.abs(ang - 0.75 + Math.sin(dist * 0.004) * 0.08);
+    const channel = Math.abs(ang - lavaChannelAngle(dist));
     if (channel < 0.035 && h > 220 && dist < 1900) return out.copy(PALETTE.lava).lerp(PALETTE.scorched, smoothstep(0.012, 0.035, channel));
     if (h > 560) return out.copy(PALETTE.basalt).lerp(PALETTE.ash, n * 0.5 + slope * 0.4);
     if (h > 260) return out.copy(PALETTE.ash).lerp(PALETTE.rock, n * 0.6).lerp(PALETTE.jungle, smoothstep(420, 260, h) * 0.5);
@@ -222,5 +223,57 @@ export function buildIslandMeshes() {
   lake.position.set(0, heightAt(0, 0) + 6, 0);
   lake.name = 'crater-lava';
   group.add(lake);
+  group.add(buildLavaFlow());
   return group;
+}
+
+/** Path of the lava channel down the north-east flank (the same line colourFor paints). */
+function lavaChannelAngle(dist) {
+  return 0.75 - Math.sin(dist * 0.004) * 0.08;
+}
+
+/** The lava flow: an unlit ribbon laid on the channel, white-hot in the middle, with a glow above it. */
+function buildLavaFlow() {
+  const flow = new THREE.Group();
+  flow.name = 'lava-flow';
+  const pos = [];
+  const col = [];
+  const idx = [];
+  const hot = new THREE.Color('#ffd27a');
+  const edge = new THREE.Color('#e8360c');
+  const glowTex = softDiscTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)', 64, false);
+  let rows = 0;
+  for (let d = 300; d <= 1900; d += 20) {
+    const a = lavaChannelAngle(d);
+    const cx = Math.sin(a) * d;
+    const cz = -Math.cos(a) * d;
+    if (heightAt(cx, cz) < 220) break;
+    const half = Math.max(6, d * 0.016) * (0.8 + 0.2 * Math.sin(d * 0.03));
+    for (const side of [-1, 0, 1]) {
+      const x = cx + Math.cos(a) * half * side;
+      const z = cz + Math.sin(a) * half * side;
+      pos.push(x, heightAt(x, z) + 1.4, z);
+      const c = side === 0 ? hot : edge;
+      col.push(c.r, c.g, c.b);
+    }
+    if (rows > 0) {
+      const b = (rows - 1) * 3;
+      const t = rows * 3;
+      idx.push(b, t, b + 1, b + 1, t, t + 1, b + 1, t + 1, b + 2, b + 2, t + 1, t + 2);
+    }
+    if (rows % 5 === 0) {
+      const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff6a20', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, fog: false }));
+      g.position.set(cx, heightAt(cx, cz) + 8, cz);
+      g.scale.setScalar(half * 5);
+      flow.add(g);
+    }
+    rows++;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  const ribbon = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  flow.add(ribbon);
+  return flow;
 }

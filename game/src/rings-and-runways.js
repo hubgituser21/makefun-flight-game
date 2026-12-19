@@ -89,7 +89,7 @@ export function buildRunways() {
     for (let a = -rw.length / 2; a <= rw.length / 2; a += 60) {
       for (const side of [-1, 1]) {
         const p = runwayPoint(rw, a, side * (rw.width / 2 + 2));
-        const g = glowSprite(glowTex, '#ffe7a0', 7);
+        const g = glowSprite(glowTex, '#ffe7a0', 4.5);
         g.position.set(p.x, rw.elev + 1, p.z);
         group.add(g);
         lights.push(g);
@@ -101,7 +101,7 @@ export function buildRunways() {
       const ground = Math.max(heightAt(p.x, p.z), 0);
       for (let s = -2; s <= 2; s++) {
         const q = runwayPoint(rw, -rw.length / 2 - k * 45, s * 4);
-        const g = glowSprite(glowTex, k % 2 ? '#ffffff' : '#ffd36a', 4.5);
+        const g = glowSprite(glowTex, k % 2 ? '#ffffff' : '#ffd36a', 2.6);
         g.position.set(q.x, Math.max(ground, rw.elev - 6) + 2.5, q.z);
         group.add(g);
         lights.push(g);

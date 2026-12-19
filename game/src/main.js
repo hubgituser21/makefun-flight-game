@@ -195,6 +195,20 @@ function handleKeys() {
 }
 
 // ---------- Simulation ----------
+/** Ash radar: look down the flight path so the banner warns before the engine starts to cook. */
+function scanAshAhead() {
+  systems.ashAheadM = 0;
+  if (systems.inAsh > 0.12 || fm.onSurface || fm.speed < 5) return;
+  const dir = fm.vel.clone().normalize();
+  const probe = new THREE.Vector3();
+  for (const d of [150, 300, 450, 600, 750, 900]) {
+    if (ash.densityAt(probe.copy(fm.pos).addScaledVector(dir, d)) > 0.25) {
+      systems.ashAheadM = d;
+      return;
+    }
+  }
+}
+
 function stepFlight(dt) {
   const ctl = input.controls(dt);
   let remaining = dt;
@@ -211,6 +225,7 @@ function stepFlight(dt) {
     systems.update(h, fm.rpm, ash.densityAt(fm.pos), fm.onSurface === 'water');
     if (ctl.crank && systems.crank(h)) runner.popups.push({ text: 'ENGINE RESTARTED', age: 0 });
   }
+  scanAshAhead();
   decisions.update(dt);
   radio.update(dt);
   const status = runner.update(dt);
@@ -412,6 +427,7 @@ function renderShot() {
   systems.egt = preset.systems.egt;
   Object.assign(systems.health, preset.systems.health);
   systems.update(0.0001, fm.rpm, ash.densityAt(fm.pos), fm.onSurface === 'water');
+  scanAshAhead();
   if (preset.boardTimer) runner.boardTimer = preset.boardTimer;
   radio.sayNow(...preset.radio);
   if (preset.decision !== undefined) {

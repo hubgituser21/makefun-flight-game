@@ -85,7 +85,7 @@ export class AshSystem {
         const rr = Math.cbrt(this.rng()) * c.r * 0.85;
         const mat = new THREE.SpriteMaterial({
           map: this.puffTex,
-          color: new THREE.Color('#5a5049').lerp(new THREE.Color('#8a7a6a'), this.rng()),
+          color: new THREE.Color('#5a5049'),
           transparent: true,
           depthWrite: false,
           opacity: 0.55 * c.thick,
@@ -93,6 +93,9 @@ export class AshSystem {
         const s = new THREE.Sprite(mat);
         s.position.set(c.x + Math.sin(phi) * Math.cos(theta) * rr * 1.3, c.y + Math.cos(phi) * rr * 0.5, c.z + Math.sin(phi) * Math.sin(theta) * rr * 1.3);
         s.scale.setScalar(this.rng.range(0.5, 0.95) * c.r);
+        // Shade by height so the cloud reads as a mass: sooty underneath, paler where the sun hits the top.
+        const h = THREE.MathUtils.clamp((s.position.y - c.y) / (c.r * 0.45) * 0.5 + 0.5, 0, 1);
+        mat.color.set('#352d28').lerp(new THREE.Color('#a39282'), h * 0.85 + this.rng() * 0.15);
         s.userData.base = s.position.clone();
         s.userData.phase = this.rng() * 6.28;
         this.group.add(s);

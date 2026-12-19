@@ -2,6 +2,8 @@
 // stages (ring gates, take-offs, drops, landings on strips and lagoons, docking, boarding), its ash
 // clouds, its sky, the decisions it forces and the radio calls that carry the story.
 import { runwayById, runwayPoint, headingVector, headingOf } from './world-map.js';
+import { heightAt } from './terrain.js';
+import { RING_RADIUS } from './rings-and-runways.js';
 
 const GLIDE = Math.tan((3.5 * Math.PI) / 180);
 
@@ -10,7 +12,9 @@ function approachGates(runwayId, distances) {
   const rw = runwayById(runwayId);
   return distances.map((d) => {
     const p = runwayPoint(rw, -rw.length / 2 - d);
-    return { x: p.x, z: p.z, y: rw.elev + 2.5 + d * GLIDE, heading: rw.heading };
+    // On the glide path, but never with the ring's rim in the ground or the sea.
+    const clear = Math.max(heightAt(p.x, p.z), 0) + RING_RADIUS + 3;
+    return { x: p.x, z: p.z, y: Math.max(rw.elev + 2.5 + d * GLIDE, clear), heading: rw.heading };
   });
 }
 

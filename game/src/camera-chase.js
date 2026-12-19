@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { heightAt } from './terrain.js';
 
 const VIEWS = [
-  { name: 'CHASE', back: 20, up: 6.4, look: 60, lift: -1.5 },
+  { name: 'CHASE', back: 26, up: 7.6, look: 70, lift: -1.5 },
   { name: 'FAR CHASE', back: 38, up: 10, look: 40, lift: 3 },
   { name: 'WING', back: 6, up: 2.4, look: 30, lift: 1.4, side: 9 },
 ];
@@ -32,7 +32,14 @@ export class ChaseCamera {
   /** Snap straight to the ideal pose (screenshots, sortie start). */
   snap(fm) {
     this.initialised = false;
+    this.camera.fov = this.fovFor(fm);
+    this.camera.updateProjectionMatrix();
     this.update(fm, 1);
+  }
+
+  /** Lens angle: a narrow chase lens that widens a little with speed. */
+  fovFor(fm) {
+    return 50 + Math.min(fm.speed / 70, 1.2) * 5;
   }
 
   update(fm, dt) {
@@ -69,7 +76,7 @@ export class ChaseCamera {
     this.camera.position.copy(this.pos);
     this.camera.up.copy(this.upVec);
     this.camera.lookAt(this.look);
-    const fov = 62 + Math.min(fm.speed / 70, 1.2) * 6;
+    const fov = this.fovFor(fm);
     if (Math.abs(this.camera.fov - fov) > 0.05) {
       this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2);
       this.camera.updateProjectionMatrix();
