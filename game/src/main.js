@@ -445,7 +445,7 @@ function renderShot() {
 }
 
 // Read-only handle for play-testing from the browser console.
-window.__ash = { fm, systems, runner, input, decisions, start: (i) => startSortie(i), get state() { return state; } };
+window.__ash = { fm, systems, runner, input, decisions, start: (i) => startSortie(i), step: (dt) => stepFlight(dt), get state() { return state; } };
 
 document.getElementById('loading').classList.add('hide');
 if (shot) {

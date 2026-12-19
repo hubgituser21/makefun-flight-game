@@ -2,7 +2,7 @@
 // (Node's built-in WebSocket, nothing to install), opens each ?shot= preset of the game served by
 // serve.ts, waits until the game says the frame is ready, and saves a JPEG under 256 KiB.
 //   node tools/shoot.mjs [--only cover] [--out screenshots] [--port 8080]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +29,7 @@ const edge = spawn(EDGE, [
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
   '--window-size=1280,800', '--force-device-scale-factor=1', '--hide-scrollbars', '--no-first-run', 'about:blank',
 ], { stdio: 'ignore' });
+process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pageSocketUrl() {
@@ -100,5 +101,5 @@ for (const [file, query] of SHOTS) {
   console.log(`${file}: ${data.length} bytes, quality ${quality}, ${((Date.now() - t0) / 1000).toFixed(1)} s`, logs.length ? '\n  ' + logs.join('\n  ') : '');
 }
 ws.close();
-edge.kill();
+spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
 process.exit(0);

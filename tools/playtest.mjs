@@ -1,12 +1,13 @@
 // Automated play-test in headless Edge: starts every sortie with a simple autopilot (full power,
 // rotate at 50 kt, climb to 150 m, wings level), steps through every stage, and reports crashes,
 // lift-offs and page errors. Needs `node serve.ts` running. Run: node tools/playtest.mjs
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const port = 9500 + Math.floor(Math.random() * 200);
 const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'play-'))}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=960,600', 'about:blank'], { stdio: 'ignore' });
+process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url;
 for (let i = 0; i < 60 && !url; i++) { try { url = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl; } catch {} await sleep(250); }
@@ -48,4 +49,4 @@ for (let i = 0; i < 7; i++) {
   console.log(`  stepped through ${n} stages; state ${await ev('window.__ash.state')}`);
 }
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
-ws.close(); edge.kill(); process.exit(0);
+ws.close(); spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); process.exit(0);

@@ -199,7 +199,8 @@ export class FlightModel {
     const horiz = _v.set(this.vel.x, 0, this.vel.z);
     const hs = horiz.length();
     let decel = 0;
-    if (kind === 'water') decel = 0.9 + hs * 0.035 + (ctl.brake ? 1.5 : 0);
+    // Floats plough hardest at the hump (~11 m/s), then climb on the step and the drag falls away.
+    if (kind === 'water') decel = 0.45 + 1.15 * Math.exp(-(((hs - 11) / 7) ** 2)) + hs * 0.008 + (ctl.brake ? 1.5 : 0);
     else if (kind === 'runway') decel = 0.25 + (ctl.brake ? 4.5 : 0);
     else decel = 1.6 + (ctl.brake ? 3.5 : 0);
     if (hs > 0.01) force.addScaledVector(horiz.normalize(), -Math.min(decel * mass, (hs / dt) * mass));

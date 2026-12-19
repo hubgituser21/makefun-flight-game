@@ -1,11 +1,12 @@
 // One-off render of any game URL query in headless Edge, for debugging views: node tools/peek.mjs "shot=cover&cam=..." out.jpg
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const [query, out] = process.argv.slice(2);
 const port = 9700 + Math.floor(Math.random() * 200);
 const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'peek-'))}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,800', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url;
 for (let i = 0; i < 60 && !url; i++) { try { url = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl; } catch {} await sleep(250); }
@@ -22,4 +23,4 @@ await sleep(300);
 const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 });
 writeFileSync(out, Buffer.from(s.result.data, 'base64'));
 console.log(logs.join('\n'));
-ws.close(); edge.kill(); process.exit(0);
+ws.close(); spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); process.exit(0);

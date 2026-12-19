@@ -32,10 +32,10 @@ export class AshSystem {
 
   buildPlume() {
     this.plume = [];
-    for (let i = 0; i < 150; i++) {
-      const mat = new THREE.SpriteMaterial({ map: this.puffTex, color: '#6f6862', transparent: true, depthWrite: false, opacity: 0.8 });
+    for (let i = 0; i < 230; i++) {
+      const mat = new THREE.SpriteMaterial({ map: this.puffTex, color: '#6f6862', transparent: true, depthWrite: false, opacity: 0.8, fog: false });
       const s = new THREE.Sprite(mat);
-      s.userData.age = i / 150;
+      s.userData.age = i / 230;
       s.userData.spin = this.rng.range(-1, 1);
       s.userData.jx = this.rng.range(-1, 1);
       s.userData.jz = this.rng.range(-1, 1);
@@ -142,18 +142,26 @@ export class AshSystem {
     for (const s of this.plume) {
       s.userData.age = (s.userData.age + dt * (0.012 + e * 0.02)) % 1;
       const a = s.userData.age;
-      const rise = a * (2200 + e * 1600);
-      const spread = 40 + a * 520;
+      // The column climbs fast, then slows and spreads sideways into an umbrella cloud.
+      const top = 1500 + e * 1400;
+      const climb = smoothstep(0, 0.62, a);
+      const rise = top * (climb * 0.92 + a * 0.08);
+      const umbrella = smoothstep(0.45, 1, a);
+      const spread = 60 + a * 330 + umbrella * 1400;
+      const drift = rise * 0.75 + umbrella * 1200;
       s.position.set(
-        CRATER.x + ASH_WIND.x * rise * 0.9 + s.userData.jx * spread,
-        CRATER.y + rise,
-        CRATER.z + ASH_WIND.z * rise * 0.9 + s.userData.jz * spread,
+        CRATER.x + ASH_WIND.x * drift + s.userData.jx * spread,
+        CRATER.y + rise - umbrella * Math.abs(s.userData.jz) * 260,
+        CRATER.z + ASH_WIND.z * drift + s.userData.jz * spread * 0.6,
       );
-      s.scale.setScalar(160 + a * 1100);
-      const fadeIn = smoothstep(0, 0.06, a);
-      const fadeOut = smoothstep(1, 0.7, a);
-      s.material.opacity = (0.55 + e * 0.35) * fadeIn * fadeOut;
-      s.material.color.setRGB(0.3 + a * 0.12, 0.27 + a * 0.11, 0.25 + a * 0.1);
+      s.scale.setScalar(360 + a * 1000 + umbrella * 900);
+      const fadeIn = smoothstep(0, 0.04, a);
+      const fadeOut = smoothstep(1, 0.78, a);
+      s.material.opacity = Math.min(1, 0.8 + e * 0.3) * fadeIn * fadeOut * (1 - umbrella * 0.35);
+      // Glowing orange at the vent, dark and dense in the column, paler where the sun reaches the top.
+      const glow = smoothstep(0.09, 0, a) * e;
+      const lift = smoothstep(0.25, 0.9, a);
+      s.material.color.setRGB(0.17 + lift * 0.1 + glow * 0.7, 0.15 + lift * 0.09 + glow * 0.25, 0.14 + lift * 0.09 + glow * 0.03);
       s.material.rotation = s.userData.spin * a * 2;
     }
     for (const s of this.embers) {

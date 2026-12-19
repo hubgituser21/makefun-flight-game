@@ -341,7 +341,7 @@ export class MissionRunner {
       const d = st.type === 'dock' ? st : this.stages.slice(0, this.stageIndex).reverse().find((s) => s.type === 'dock');
       return d ? { x: d.x, z: d.z, y: 0, r: d.r ?? 50, label: 'JETTY' } : null;
     }
-    if (st.type === 'takeoff') return null;
+    if (st.type === 'takeoff' && st.lane && this.ctx.fm.onSurface) return { x: st.lane.x, z: st.lane.z, y: 0, r: 60, label: 'TAKE-OFF LANE' };
     return null;
   }
 
@@ -369,6 +369,11 @@ export class MissionRunner {
     }
     fm.events.length = 0;
     if (this.result) return 'lost';
+    // Dry tanks and no way on: the sortie is over.
+    if (systems.fuel <= 0 && fm.onSurface && fm.speed < 1) {
+      this.finish(false, fm.onSurface === 'water' ? 'OUT OF FUEL: ADRIFT' : 'OUT OF FUEL: STRANDED');
+      return 'lost';
+    }
 
     const st = this.stage;
     if (!st) return this.finish(true);
