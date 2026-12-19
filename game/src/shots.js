@@ -17,7 +17,7 @@ export const SHOTS = {
     stage: 1,
     time: 186,
     score: 1340,
-    passRings: 3,
+    passRings: 5,
     pose: { ...onApproach('lontar', 300, 7), pitch: -2, roll: -2, speed: 33, throttle: 0.35, flaps: 2 },
     systems: { fuel: 66, egt: 598, health: { engine: 91, wingL: 100, wingR: 84, floats: 93, tail: 100 } },
     radio: ['ratna', 'Gates done, Runner. Line up on 06 and fly the approach gates: two white, two red on the PAPI.'],

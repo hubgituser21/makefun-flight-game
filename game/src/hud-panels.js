@@ -192,6 +192,8 @@ export class HudPanels {
     if (runner.result && !runner.result.won) status = `CRASHED<small>${runner.result.reason.replace('CRASHED: ', '')} · R TO RETRY · ESC FOR CAMPAIGN</small>`;
     else if (systems.engineOut && !tel.onSurface) status = `ENGINE OUT<small>${systems.restartLocked ? 'NO RESTART: GLIDE AT 70 KT' : 'HOLD X TO RESTART ONCE BELOW 620°C'}</small>`;
     else if (tel.stalled) status = Math.sin(time * 12) > -0.3 ? 'STALL<small>NOSE DOWN · POWER UP</small>' : '';
+    else if (tel.nearStall) status = 'SLOW<small>STALL AHEAD · EASE THE NOSE DOWN</small>';
+    this.status.classList.toggle('caution', !!tel.nearStall && !tel.stalled && !systems.engineOut && !runner.result);
     toggle(this.status, status);
     setHtml(this.status, status);
   }

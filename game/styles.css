@@ -94,6 +94,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1218; col
 
 #status-banner { position: absolute; left: 50%; top: 300px; width: 700px; margin-left: -350px; text-align: center; font-size: 40px; font-weight: 900; letter-spacing: 4px; color: var(--red); text-shadow: 0 0 8px #000, 0 0 18px #000; display: none; }
 #status-banner.show { display: block; }
+#status-banner.caution { color: var(--amber); font-size: 32px; }
 #status-banner small { display: block; font-size: 18px; letter-spacing: 1px; color: var(--cream); }
 
 /* Keyboard bar along the very bottom. */

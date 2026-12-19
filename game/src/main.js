@@ -211,6 +211,7 @@ function scanAshAhead() {
 
 function stepFlight(dt) {
   const ctl = input.controls(dt);
+  fm.framePos.copy(fm.pos);
   let remaining = dt;
   while (remaining > 1e-6) {
     const h = Math.min(PHYSICS_DT, remaining);

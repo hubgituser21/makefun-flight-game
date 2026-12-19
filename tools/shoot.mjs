@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { renderFlags, RENDER_MODE, RENDERER_PROBE } from './edge-render.mjs';
+import { renderFlags, RENDER_MODE, RENDERER_PROBE, launchEdge } from './edge-render.mjs';
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const arg = (name, fallback) => {
@@ -24,14 +24,7 @@ const SHOTS = [
 ].filter(([, q]) => !only || only.split(',').includes(q));
 
 const debugPort = 9300 + Math.floor(Math.random() * 400);
-const profile = mkdtempSync(join(tmpdir(), 'ash-runners-edge-'));
-const edge = spawn(EDGE, [
-  '--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
-  ...renderFlags(),
-  '--window-size=1280,800', '--force-device-scale-factor=1', '--hide-scrollbars', '--no-first-run', 'about:blank',
-], { stdio: 'ignore' });
-process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
+launchEdge({ prefix: 'ash-runners-edge-', port: debugPort, size: '1280,800' });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pageSocketUrl() {
@@ -107,5 +100,4 @@ for (const [file, query] of SHOTS) {
   console.log(`${file}: ${data.length} bytes, quality ${quality}, ${((Date.now() - t0) / 1000).toFixed(1)} s`, logs.length ? '\n  ' + logs.join('\n  ') : '');
 }
 ws.close();
-spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
 process.exit(0);

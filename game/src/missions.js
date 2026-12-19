@@ -18,6 +18,43 @@ function approachGates(runwayId, distances) {
   });
 }
 
+/**
+ * Gates that carry a course round onto a strip's extended centreline. A steady turn of `radius`
+ * metres (about 25° of bank at cruise) from the first gate ends lined up `join` metres before the
+ * threshold; a second gate halfway round marks the turn when it is a big one. `from` is the last
+ * gate of the course before, so the turn always has room.
+ */
+function joinGates(from, runwayId, join, alt, radius = 600) {
+  const rw = runwayById(runwayId);
+  const end = runwayPoint(rw, -rw.length / 2 - join);
+  const endAlt = rw.elev + 2.5 + join * GLIDE;
+  const normal = (h, side) => headingVector(h + 90 * side);
+  let best = null;
+  for (const side of [1, -1]) {
+    let h = headingOf(end.x - from[0], end.z - from[1]);
+    let g = end;
+    for (let i = 0; i < 30; i++) {
+      const a = normal(rw.heading, side), b = normal(h, side);
+      g = { x: end.x + radius * (a.x - b.x), z: end.z + radius * (a.z - b.z) };
+      h = headingOf(g.x - from[0], g.z - from[1]);
+    }
+    const turn = (((rw.heading - h) * side) % 360 + 360) % 360;
+    // A gate right on top of the last one cannot be flown: rank it last.
+    const cramped = Math.hypot(g.x - from[0], g.z - from[1]) < radius * 0.9 ? 360 : 0;
+    if (!best || turn + cramped < best.turn + best.cramped) best = { side, h, g, turn, cramped };
+  }
+  const { side, h, g, turn } = best;
+  const gates = [{ x: g.x, z: g.z, y: alt, heading: h }];
+  if (turn > 70) {
+    const c = normal(h, side);
+    const centre = { x: g.x + radius * c.x, z: g.z + radius * c.z };
+    const hm = h + (side * turn) / 2;
+    const m = normal(hm, side);
+    gates.push({ x: centre.x - radius * m.x, z: centre.z - radius * m.z, y: (alt + endAlt) / 2, heading: hm });
+  }
+  return gates.map((r) => ({ ...r, y: Math.max(r.y, Math.max(heightAt(r.x, r.z), 0) + RING_RADIUS + 30) }));
+}
+
 /** Ring gates at waypoints, each facing the leg that arrives at it. */
 function gateChain(start, points) {
   let prev = start;
@@ -50,13 +87,13 @@ export const SORTIES = [
     mood: 'morning',
     eruption: 0.55,
     ashfall: 0,
-    fuel: 110,
+    fuel: 150,
     par: 260,
     start: { x: -6900, y: 240, z: 1700, heading: 80, speed: 52, throttle: 0.65 },
     clouds: [{ x: -1500, y: 900, z: 800, r: 420, thick: 0.6 }],
     stages: [
-      { type: 'rings', label: 'Thread the Lontar coast gates', rings: gateChain([-6900, 1700], [[-5650, 1520, 230], [-4500, 1250, 220], [-3400, 1480, 205], [-2650, 2380, 190], [-2900, 3650, 175], [-3900, 4650, 160], [-5150, 5100, 150], [-6350, 4800, 145]]) },
-      { type: 'rings', label: 'Fly the approach gates', rings: approachGates('lontar', [1300, 820, 430, 160]) },
+      { type: 'rings', label: 'Thread the Lontar coast gates', rings: gateChain([-6900, 1700], [[-5650, 1520, 230], [-4500, 1250, 220], [-3400, 1480, 205], [-2650, 2380, 190], [-2900, 3650, 175], [-3900, 4650, 160], [-5150, 5100, 150]]) },
+      { type: 'rings', label: 'Fly the approach gates', rings: [...joinGates([-5150, 5100], 'lontar', 2000, 145), ...approachGates('lontar', [1550, 1000, 520, 180])] },
       { type: 'land', label: 'Land on Lontar Field 06', target: { runway: 'lontar' } },
       { type: 'stop', label: 'Stop on the strip' },
     ],
@@ -73,7 +110,7 @@ export const SORTIES = [
     mood: 'noon',
     eruption: 0.45,
     ashfall: 0,
-    fuel: 72,
+    fuel: 100,
     par: 330,
     start: onRunway('lontar'),
     cargo: 3,
@@ -87,7 +124,7 @@ export const SORTIES = [
     ],
     decisions: [
       {
-        when: 'fuel<0.34',
+        when: 'fuel<0.21',
         title: 'BINGO FUEL',
         prompt: 'Fuel for one more pass. The lagoon is right below you.',
         options: [
@@ -110,7 +147,7 @@ export const SORTIES = [
     mood: 'ashen',
     eruption: 0.7,
     ashfall: 0.15,
-    fuel: 95,
+    fuel: 110,
     par: 240,
     start: { x: 2350, y: 380, z: 3000, heading: 10, speed: 54, throttle: 0.7 },
     clouds: [
@@ -119,9 +156,9 @@ export const SORTIES = [
       { x: 3650, y: 320, z: -1550, r: 520, thick: 0.75 },
     ],
     stages: [
-      { type: 'rings', group: 'veil', label: 'Thread the ash gates', rings: gateChain([2350, 3000], [[2850, 2200, 370], [3050, 1300, 360], [3200, 450, 350], [3300, -400, 340], [3450, -1200, 325], [3650, -1900, 300], [4050, -1950, 230]]) },
-      { type: 'reach', group: 'over', enabled: false, label: 'Climb over the veil: 2,800 ft', x: 3700, z: -1600, r: 700, minAltFt: 2800 },
-      { type: 'rings', label: 'Short approach, Batu Hitam 34', rings: approachGates('batu', [800, 450]) },
+      { type: 'rings', group: 'veil', label: 'Thread the ash gates', rings: gateChain([2350, 3000], [[2850, 2200, 370], [3050, 1300, 360], [3200, 450, 350], [3300, -400, 340], [3500, -1100, 325]]) },
+      { type: 'reach', group: 'over', enabled: false, label: 'Climb over the veil: 2,400 ft', x: 3250, z: 300, r: 700, minAltFt: 2400 },
+      { type: 'rings', label: 'Short approach, Batu Hitam 34', rings: [...joinGates([3500, -1100], 'batu', 1100, 240, 500), ...approachGates('batu', [750, 400])] },
       { type: 'land', label: 'Land on the Batu Hitam short strip', target: { runway: 'batu' } },
       { type: 'stop', label: 'Stop before the cliff' },
     ],
@@ -137,6 +174,7 @@ export const SORTIES = [
       },
       {
         when: 'egt>800',
+        during: 'veil',
         title: 'ENGINE OVERHEATING',
         prompt: 'EGT climbing past 800°C inside the ash. It will seize at 950.',
         options: [
@@ -233,13 +271,13 @@ export const SORTIES = [
     mood: 'dusk',
     eruption: 0.9,
     ashfall: 0.1,
-    fuel: 100,
+    fuel: 115,
     par: 300,
     start: { x: -3200, y: 520, z: -1500, heading: 120, speed: 55, throttle: 0.7 },
     clouds: [{ x: 1500, y: 700, z: -1900, r: 450, thick: 0.6 }, { x: 3200, y: 500, z: 600, r: 380, thick: 0.6 }],
     stages: [
-      { type: 'rings', label: 'Ember gates around the south-west flank', rings: gateChain([-3200, -1500], [[-2300, -2150, 520], [-1200, -2700, 560], [0, -2900, 600], [1200, -2700, 600], [2250, -2150, 560], [2950, -1150, 520], [3200, 0, 480], [3050, 1150, 420], [2500, 2150, 340], [2100, 2950, 230]]) },
-      { type: 'rings', label: 'Approach gates, Kenari grass strip', rings: approachGates('kenari', [1100, 650, 300]) },
+      { type: 'rings', label: 'Ember gates around the south-west flank', rings: gateChain([-3200, -1500], [[-2300, -2150, 520], [-1200, -2700, 560], [0, -2900, 600], [1200, -2700, 600], [2250, -2150, 560], [2950, -1150, 520], [3200, 0, 480], [3050, 1150, 420], [2500, 2150, 300]]) },
+      { type: 'rings', label: 'Approach gates, Kenari grass strip', rings: [...joinGates([2500, 2150], 'kenari', 1600, 250, 450), ...approachGates('kenari', [1150, 700, 300])] },
       { type: 'land', label: 'Land on the Kenari grass strip', target: { runway: 'kenari' } },
       { type: 'stop', label: 'Stop on the grass' },
     ],
@@ -255,7 +293,7 @@ export const SORTIES = [
     mood: 'dusk',
     eruption: 1.4,
     ashfall: 0.45,
-    fuel: 110,
+    fuel: 135,
     par: 420,
     bombs: true,
     start: { x: 4150, y: 2.47, z: 1700, heading: 250, speed: 0, throttle: 0.2 },
@@ -270,8 +308,8 @@ export const SORTIES = [
       { type: 'dock', label: 'Taxi to the jetty', x: 700, z: 2400, r: 55 },
       { type: 'board', label: 'Board the last six', seconds: 7, passengers: 6 },
       { type: 'takeoff', label: 'Turn south, take off under the bombs', lane: { x: 700, z: 3350 } },
-      { type: 'rings', label: 'Escape gates along the coast', rings: gateChain([700, 2900], [[-300, 3500, 180], [-1500, 3800, 200], [-2700, 3900, 190], [-3700, 4400, 160]]) },
-      { type: 'rings', label: 'Final approach, Lontar 06', rings: approachGates('lontar', [900, 450]) },
+      { type: 'rings', label: 'Escape gates along the coast', rings: gateChain([700, 3300], [[150, 4150, 80], [-1150, 4250, 140], [-2500, 3950, 180], [-3700, 4400, 160]]) },
+      { type: 'rings', label: 'Final approach, Lontar 06', rings: [...joinGates([-3700, 4400], 'lontar', 1500, 150), ...approachGates('lontar', [1100, 550])] },
       { type: 'land', label: 'Land on Lontar Field 06', target: { runway: 'lontar' } },
       { type: 'stop', label: 'Stop. It is over.' },
     ],

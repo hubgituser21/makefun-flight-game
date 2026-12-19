@@ -152,6 +152,9 @@ export class FlightAudio {
       if (tel.stalled) {
         this.tone(520, 0.22, 'square', 0.12);
         this.alarmClock = 0.28;
+      } else if (tel.nearStall) {
+        this.tone(520, 0.1, 'square', 0.06);
+        this.alarmClock = 0.55;
       } else if (systems.inAsh > 0.12 || systems.egt > 840) {
         this.tone(880, 0.12, 'square', 0.09);
         this.tone(660, 0.12, 'square', 0.09, 0.14);

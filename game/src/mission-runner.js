@@ -210,6 +210,8 @@ export class MissionRunner {
     const { decisions, systems, radio } = this.ctx;
     for (const [i, d] of (this.sortie.decisions ?? []).entries()) {
       if (this.firedDecisions.has(i) || decisions.active) continue;
+      // Some calls only make sense on one leg (an overheat warning inside the ash gates).
+      if (d.during && this.stage?.group !== d.during) continue;
       let fire = false;
       if (d.when === trigger) fire = true;
       else if (d.when.startsWith('fuel<')) fire = systems.fuelFraction < Number(d.when.slice(5)) && this.stage?.type !== 'land';
@@ -369,6 +371,15 @@ export class MissionRunner {
     }
     fm.events.length = 0;
     if (this.result) return 'lost';
+    // Dry tanks on the water with only the jetty left: the villagers row out and tow you in.
+    if (systems.fuel <= 0 && fm.onSurface === 'water' && fm.speed < 1 && this.stage?.type === 'dock' && !this.flags.towed) {
+      this.flags.towed = true;
+      this.score = Math.max(0, this.score - 150);
+      this.popups.push({ text: 'OUT OF FUEL: TOWED TO THE JETTY · -150', age: 0, bad: true });
+      this.ctx.radio?.say('darman', 'Tanks dry? Hold on, Runner. We are rowing out with a line.', 4);
+      this.completeStage(0);
+      return this.result ? (this.result.won ? 'won' : 'lost') : 'flying';
+    }
     // Dry tanks and no way on: the sortie is over.
     if (systems.fuel <= 0 && fm.onSurface && fm.speed < 1) {
       this.finish(false, fm.onSurface === 'water' ? 'OUT OF FUEL: ADRIFT' : 'OUT OF FUEL: STRANDED');
@@ -381,7 +392,7 @@ export class MissionRunner {
     const aglM = fm.pos.y - 2.47 - Math.max(heightAt(fm.pos.x, fm.pos.z), 0);
     switch (st.type) {
       case 'rings': {
-        const res = st.course.test(fm.prevPos, fm.pos);
+        const res = st.course.test(fm.framePos, fm.pos);
         if (res === 'pass') {
           this.addScore(100, 'GATE');
           this.ctx.audio?.chime(3);

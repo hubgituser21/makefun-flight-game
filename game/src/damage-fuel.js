@@ -75,7 +75,7 @@ export class AircraftSystems {
   update(dt, rpm, ashDensity, onWater) {
     this.inAsh = clamp(ashDensity, 0, 1);
     if (this.inAsh > 0.05) this.timeInAsh += dt;
-    if (!this.engineOut) this.fuel = Math.max(0, this.fuel - dt * (0.08 + rpm * 0.32));
+    if (!this.engineOut) this.fuel = Math.max(0, this.fuel - dt * (0.03 + rpm * 0.36));
     if (this.fuel <= 0 && !this.engineOut) this.killEngine('fuel exhausted');
     // Exhaust gas temperature: chases a rpm-set baseline, pushed up hard by ash.
     const base = this.engineOut ? 120 : 420 + rpm * 260;
@@ -108,7 +108,7 @@ export class AircraftSystems {
 
   /** Minutes of fuel left at the current burn. */
   enduranceMin(rpm) {
-    return this.fuel / (0.08 + rpm * 0.32) / 60;
+    return this.fuel / (0.03 + rpm * 0.36) / 60;
   }
 
   /** Damage drag the flight model adds. */

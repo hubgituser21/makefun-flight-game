@@ -5,11 +5,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { renderFlags, RENDER_MODE, RENDERER_PROBE } from './edge-render.mjs';
+import { renderFlags, RENDER_MODE, RENDERER_PROBE, launchEdge } from './edge-render.mjs';
 const port = 9500 + Math.floor(Math.random() * 200);
-const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'play-'))}`, ...renderFlags(), '--window-size=960,600', 'about:blank'], { stdio: 'ignore' });
-process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
+const { edge } = launchEdge({ prefix: 'play-', port, size: '960,600' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url;
 for (let i = 0; i < 60 && !url; i++) { try { url = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl; } catch {} await sleep(250); }
@@ -52,4 +50,4 @@ for (let i = 0; i < 7; i++) {
   console.log(`  stepped through ${n} stages; state ${await ev('window.__ash.state')}`);
 }
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');
-ws.close(); spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); process.exit(0);
+ws.close(); process.exit(0);

@@ -19,7 +19,8 @@ An ash radar flashes ASH CLOUD AHEAD up to 900 m before you enter a cloud. Insid
 
 ### What's in it
 
-- **7 sorties, 37 stages, 40 ring gates, 9 landings, 5 timed decisions.** The content counts are shown on the campaign screen.
+- **7 sorties, 37 stages, 44 ring gates, 9 landings, 5 timed decisions.** The content counts are shown on the campaign screen.
+- **Every sortie is flown to the end by a test autopilot**, through both options of every decision, before each release. Gate courses end with a steady turn onto the runway's centreline, so a player can fly them the way a real approach is flown.
 - **Mission types:**
   - coast and ash gates
   - short-strip landings (Batu Hitam, 540 m, ends at a cliff)
@@ -28,7 +29,8 @@ An ash radar flashes ASH CLOUD AHEAD up to 900 m before you enter a cloud. Insid
   - an evacuation: land in the bay, taxi to the jetty, board the villagers, take off heavy
   - a dead-stick glide after the engine seizes
   - lava-bomb dodging at dusk
-- **Fuel and per-part damage.** Engine, both wings, floats and tail each have a health bar. A damaged wing makes the plane roll, and torn floats add drag. Fuel endurance is shown in minutes at the current power.
+- **Fuel and per-part damage.** Engine, both wings, floats and tail each have a health bar. A damaged wing makes the plane roll, and torn floats add drag. Fuel endurance is shown in minutes at the current power. Run dry on the water short of the jetty and the villagers row out and tow you in, for a penalty.
+- **Forgiving stall:** a stall horn and an amber SLOW warning sound a few knots before the wing lets go, and the aircraft recovers on its own once you ease the nose down.
 - **Numbered decision boxes:** press 1 or 2 before the timer runs out. Examples:
   - take all eight villagers and accept a long, heavy take-off run, or take five
   - climb out of the ash, or hold course and keep the gates
@@ -83,7 +85,8 @@ Needs Node.js 22.18 or newer (it runs the TypeScript directly) and a WebGL brows
   - `shoot.mjs` takes the screenshots with headless Edge.
   - `playtest.mjs` runs an automated play-test of every sortie.
   - `sim-landing.mjs` is a headless flight-model check.
-  - `autofly.mjs` flies a whole sortie with a simple autopilot.
+  - `autofly.mjs` flies every sortie to the end, through both options of each decision. Its autopilot (`autopilot-page.js`) runs inside the game page. It flies turning-circle paths into gates, runway and water approaches, drops, and glides with no engine.
+  - `edge-render.mjs` starts headless Edge on the GPU (`ASH_RENDER=cpu` for software rendering) and always shuts it down.
   - `contact-sheet.mjs` lays the screenshots out the way the judge sees them.
 
 ---

@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { launchEdge } from './edge-render.mjs';
 const out = process.argv[2] ?? 'contact-sheet.jpg';
 const dir = resolve('screenshots');
 const files = readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)).sort();
@@ -17,9 +18,7 @@ const html = `<html><body style="margin:0;background:#fff;width:768px">
 const page = join(mkdtempSync(join(tmpdir(), 'sheet-')), 'sheet.html');
 writeFileSync(page, html);
 const port = 9100 + Math.floor(Math.random() * 200);
-const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'peek-'))}`, '--window-size=768,640', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
-process.on('exit', () => spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
+const { edge } = launchEdge({ prefix: 'sheet-edge-', port, size: '768,640', webgl: false });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url;
 for (let i = 0; i < 120 && !url; i++) { try { url = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl; } catch {} await sleep(250); }

@@ -35,6 +35,8 @@ export class FlightModel {
   constructor() {
     this.pos = new THREE.Vector3();
     this.prevPos = new THREE.Vector3();
+    /** Where the aircraft was at the start of the last rendered frame (gate tests sweep from here). */
+    this.framePos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.quat = new THREE.Quaternion();
     this.rates = new THREE.Vector3();
@@ -59,6 +61,7 @@ export class FlightModel {
   reset({ x, y, z, heading, speed = 0, pitch = 0, roll = 0, throttle = 0.6, flaps = 0 }) {
     this.pos.set(x, y, z);
     this.prevPos.copy(this.pos);
+    this.framePos.copy(this.pos);
     _e.set(pitch * DEG, -heading * DEG, -roll * DEG, 'YXZ');
     this.quat.setFromEuler(_e);
     this.vel.copy(FWD).applyQuaternion(this.quat).multiplyScalar(speed);
@@ -140,6 +143,9 @@ export class FlightModel {
     const cl = this.liftCoefficient(alpha);
     const stallLimit = AIRFRAME.stallAlpha - this.flaps * 1.2 * DEG;
     this.stalled = V > 8 && Math.abs(alpha) > stallLimit && !this.onSurface;
+    // Stall warning, like a real vane: high angle of attack at low speed, a few knots before the break.
+    const stallKt = 55 - this.flaps * 5;
+    this.nearStall = !this.stalled && !this.onSurface && V > 8 && alpha > stallLimit - 3.2 * DEG && V * MS_TO_KT < stallKt + 14;
     const cd = 0.036 + 0.028 * this.flaps + 0.055 * cl * cl + Math.abs(beta) * 0.25 + (this.stalled ? 0.14 : 0) + (sys.dragPenalty ?? 0);
     const wingLoss = 1 - ((sys.wingDamageL ?? 0) + (sys.wingDamageR ?? 0)) * 0.18;
 
@@ -312,6 +318,7 @@ export class FlightModel {
       roll: att.roll,
       alphaDeg: this.alpha / DEG,
       stalled: this.stalled,
+      nearStall: this.nearStall,
       g: this.gLoad,
       rpm: this.rpm,
       throttle: this.throttle,
