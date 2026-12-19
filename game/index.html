@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ash Runners of Nusa Seruni</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+    <canvas id="hud-canvas"></canvas>
+    <div id="hud" class="layer">
+      <section id="mission-panel" class="panel"></section>
+      <section id="systems-panel" class="panel"></section>
+      <section id="radio-panel" class="panel"></section>
+      <section id="decision-box" class="panel"></section>
+      <div id="ash-banner"></div>
+      <div id="status-banner"></div>
+      <div id="controls-bar"></div>
+    </div>
+    <div id="screen-campaign" class="layer screen"></div>
+    <div id="screen-debrief" class="layer screen"></div>
+    <div id="screen-pause" class="layer screen"></div>
+    <div id="loading">ASH RUNNERS OF NUSA SERUNI<small>building the archipelago...</small></div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
